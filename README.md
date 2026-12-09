@@ -1,6 +1,6 @@
 # FindmyGears storefront
 
-This folder is a Vite/React migration of the existing Java JSP application. The original project remains unchanged.
+This folder is a Vite/React project.
 
 ## Included features
 
