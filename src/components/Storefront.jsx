@@ -229,7 +229,6 @@ export function ProductCard({ product, addToCart, saved, toggleWishlist }) {
         </Link>
       </div>
       <div className="product-info">
-        <span className="product-category">{product.category}</span>
         <h3><Link className="product-open product-title-open" to={`/product/${product.id}`}>{product.name}</Link></h3>
         <div className="price-row"><strong>{currency(product.price)}</strong>{original && <del>{currency(original)}</del>}</div>
         <button className="add-button" onClick={() => addToCart(product)} disabled={Number(product.stock) === 0}>{Number(product.stock) === 0 ? "Out of stock" : "Add to cart"}</button>
