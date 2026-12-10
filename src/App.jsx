@@ -103,6 +103,14 @@ function App() {
     setWishlist((wishlistResult.data || []).map((row) => row.product_id));
   }
 
+  function refreshPrivateState(user) {
+    void loadPrivateState(user)
+      .catch((error) => {
+        setNotice(`Could not load account data: ${error.message || "request failed"}`);
+      })
+      .finally(() => setAuthLoading(false));
+  }
+
   useEffect(() => {
     if (!supabase) {
       setLoading(false);
@@ -110,16 +118,18 @@ function App() {
     }
 
     refreshCatalog().finally(() => setLoading(false));
-    supabase.auth.getSession().then(async ({ data }) => {
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) throw error;
       setSession(data.session);
-      await loadPrivateState(data.session?.user);
+      refreshPrivateState(data.session?.user);
+    }).catch((error) => {
+      setNotice(`Could not restore sign-in: ${error.message || "request failed"}`);
       setAuthLoading(false);
     });
 
-    const { data } = supabase.auth.onAuthStateChange(async (_event, nextSession) => {
+    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
-      await loadPrivateState(nextSession?.user);
-      setAuthLoading(false);
+      window.setTimeout(() => refreshPrivateState(nextSession?.user), 0);
     });
     return () => data.subscription.unsubscribe();
   }, []);
