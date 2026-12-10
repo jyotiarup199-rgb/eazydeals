@@ -1,5 +1,5 @@
 import { BrandMarquee, Footer, Header, SignInPrompt } from "./components/Storefront.jsx";
-import { defaultStoreSettings, fetchAllPages } from "./lib/storeUtils.js";
+import { defaultStoreSettings, fetchAllPages, publicImageSource } from "./lib/storeUtils.js";
 import { AccountPage } from "./pages/AccountPage.jsx";
 import { AdminAccessPage } from "./admin/AdminAccessPage.jsx";
 import { AdminPage } from "./admin/AdminPage.jsx";
@@ -47,6 +47,86 @@ function App() {
   const [showSignInPrompt, setShowSignInPrompt] = useState(false);
   const searchTerm = new URLSearchParams(location.search).get("q")?.trim() || "";
   const pendingPurchase = products.find((product) => String(product.id) === pendingPurchaseId) || null;
+
+  useEffect(() => {
+    const siteUrl = "https://findmygears.com";
+    const pathname = location.pathname;
+    const segments = pathname.split("/").filter(Boolean);
+    const decodeSegment = (value) => {
+      try {
+        return decodeURIComponent(value || "");
+      } catch {
+        return value || "";
+      }
+    };
+    const segment = decodeSegment(segments[1]);
+    let title = "Shop Electronics, Mobiles & More | FindmyGears";
+    let description = "Shop electronics, mobiles, laptops, home appliances, and everyday tech at FindmyGears. Explore products and current deals online.";
+    let image = "/images/findmygears-logo.png";
+    let indexable = true;
+
+    if (pathname === "/deals") {
+      title = "Deals on Electronics & More | FindmyGears";
+      description = "Explore current offers on electronics, mobiles, laptops, home appliances, and more at FindmyGears.";
+    } else if (pathname === "/categories") {
+      title = "Shop by Category | FindmyGears";
+      description = "Browse FindmyGears categories to discover electronics, mobile devices, laptops, home products, and more.";
+    } else if (pathname === "/terms-and-conditions") {
+      title = "Terms & Conditions | FindmyGears";
+      description = "Read the terms and conditions for shopping at FindmyGears.";
+    } else if (pathname === "/privacy-policy") {
+      title = "Privacy Policy | FindmyGears";
+      description = "Learn how FindmyGears handles information when you browse or shop on our website.";
+    } else if (segments[0] === "product") {
+      const product = products.find((item) => String(item.id) === segment);
+      if (product) {
+        title = `${product.name} | FindmyGears`;
+        description = product.description || `Explore ${product.name}, pricing, availability, and details at FindmyGears.`;
+        image = publicImageSource(product.image) || image;
+      } else {
+        title = "Product | FindmyGears";
+        indexable = loading;
+      }
+    } else if (segments[0] === "category") {
+      const category = categories.find((item) => item.name === segment && item.is_active);
+      title = `${segment} Online | FindmyGears`;
+      description = `Shop ${segment} products at FindmyGears. Browse the collection, check availability, and explore current offers.`;
+      indexable = loading || Boolean(category);
+    } else if (segments[0] === "brand") {
+      title = `${segment} Products | FindmyGears`;
+      description = `Explore ${segment} products at FindmyGears and browse the available collection.`;
+      indexable = loading || products.some((product) => product.name?.toLowerCase().includes(segment.toLowerCase()));
+    } else {
+      indexable = false;
+    }
+
+    if (["admin", "account", "cart", "checkout", "login", "orders", "wishlist", "search"].includes(segments[0])) {
+      indexable = false;
+    }
+
+    const canonicalUrl = `${siteUrl}${pathname}`;
+    const absoluteImageUrl = new URL(image, siteUrl).href;
+    const metaDescription = description.replace(/\s+/g, " ").trim().slice(0, 160);
+    document.title = title;
+    document.querySelector('meta[name="description"]')?.setAttribute("content", metaDescription);
+    document.querySelector('meta[name="robots"]')?.setAttribute(
+      "content",
+      indexable ? "index,follow,max-image-preview:large" : "noindex,nofollow",
+    );
+    document.querySelector('meta[property="og:title"]')?.setAttribute("content", title);
+    document.querySelector('meta[property="og:description"]')?.setAttribute("content", metaDescription);
+    document.querySelector('meta[property="og:url"]')?.setAttribute("content", canonicalUrl);
+    document.querySelector('meta[property="og:image"]')?.setAttribute("content", absoluteImageUrl);
+    document.querySelector('meta[name="twitter:title"]')?.setAttribute("content", title);
+    document.querySelector('meta[name="twitter:description"]')?.setAttribute("content", metaDescription);
+    document.querySelector('meta[name="twitter:image"]')?.setAttribute("content", absoluteImageUrl);
+
+    const canonicalLink = document.querySelector('link[rel="canonical"]');
+    if (canonicalLink) {
+      if (indexable) canonicalLink.setAttribute("href", canonicalUrl);
+      else canonicalLink.removeAttribute("href");
+    }
+  }, [location.pathname, products, categories, loading]);
 
   useEffect(() => {
     setQuery(location.pathname === "/search" ? searchTerm : "");
